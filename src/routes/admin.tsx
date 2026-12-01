@@ -22,6 +22,7 @@ import { Logo } from "@/components/Logo";
 import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { logAdminAction } from "@/hooks/useAdminLogger";
+import { toast } from "sonner";
 
 export const Route = createFileRoute("/admin")({
   component: AdminLayout,
@@ -49,6 +50,7 @@ function AdminLayout() {
   const [userPermissions, setUserPermissions] = useState<string[]>([]);
   const [userRole, setUserRole] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -60,7 +62,10 @@ function AdminLayout() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         setAuthed(false);
-        navigate({ to: "/admin/login" });
+        setUserPermissions([]);
+        setUserRole(null);
+        setSidebarOpen(false);
+        navigate({ to: "/admin/login", replace: true });
       } else if (session) {
         checkAdmin();
       }
@@ -169,7 +174,22 @@ function AdminLayout() {
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      setAuthed(false);
+      setUserPermissions([]);
+      setUserRole(null);
+      setSidebarOpen(false);
+      navigate({ to: "/admin/login", replace: true });
+    } catch (error) {
+      console.error("Erro ao encerrar sessão administrativa:", error);
+      toast.error("Não foi possível sair da conta. Tente novamente.");
+    } finally {
+      setLoggingOut(false);
+    }
   }
 
   if (loading) {
@@ -233,11 +253,11 @@ function AdminLayout() {
 
       {/* Sidebar */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 bg-black/40 border-r border-white/5 backdrop-blur-xl transition-transform duration-300 ease-in-out lg:relative lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-50 w-64 h-dvh bg-black/40 border-r border-white/5 backdrop-blur-xl transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:translate-x-0",
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
       )}>
-        <div className="flex flex-col h-full">
-          <div className="p-6 flex items-center justify-between border-b border-white/5">
+        <div className="flex flex-col h-full min-h-0">
+          <div className="p-6 shrink-0 flex items-center justify-between border-b border-white/5">
             <div className="flex items-center gap-3">
               <Logo className="h-10 w-auto" />
               <h1 className="text-lg font-black">Admin</h1>
@@ -247,7 +267,7 @@ function AdminLayout() {
             </button>
           </div>
 
-          <nav className="flex-1 p-4 space-y-1">
+          <nav aria-label="Navegação administrativa" className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-1">
             {filteredMenuItems.map((item) => (
               <Link
                 key={item.path}
@@ -269,13 +289,16 @@ function AdminLayout() {
           </nav>
 
 
-          <div className="p-4 border-t border-white/5">
+          <div className="shrink-0 border-t border-white/10 bg-[#0a101b]/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
             <button
+              type="button"
               onClick={handleLogout}
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+              disabled={loggingOut}
+              aria-label="Sair da conta administrativa"
+              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8440c] transition-colors disabled:opacity-60"
             >
-              <LogOut className="w-5 h-5 text-white/40" />
-              <span className="font-medium">Sair</span>
+              {loggingOut ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className="w-5 h-5 text-[#e8440c]" />}
+              <span className="font-semibold">{loggingOut ? "Saindo..." : "Sair da conta"}</span>
             </button>
           </div>
         </div>
