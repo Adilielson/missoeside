@@ -253,10 +253,10 @@ function AdminLayout() {
 
       {/* Sidebar */}
       <aside className={cn(
-        "fixed inset-y-0 left-0 z-50 w-64 h-dvh bg-black/40 border-r border-white/5 backdrop-blur-xl transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:translate-x-0",
+        "fixed inset-y-0 left-0 z-50 w-64 h-dvh overflow-y-auto overscroll-y-contain bg-black/40 border-r border-white/5 backdrop-blur-xl transition-transform duration-300 ease-in-out lg:sticky lg:top-0 lg:translate-x-0",
         sidebarOpen ? "translate-x-0" : "-translate-x-full"
-      )}>
-        <div className="flex flex-col h-full min-h-0">
+      )} style={{ WebkitOverflowScrolling: "touch", touchAction: "pan-y" }}>
+        <div className="flex flex-col min-h-full">
           <div className="p-6 shrink-0 flex items-center justify-between border-b border-white/5">
             <div className="flex items-center gap-3">
               <Logo className="h-10 w-auto" />
@@ -267,7 +267,7 @@ function AdminLayout() {
             </button>
           </div>
 
-          <nav aria-label="Navegação administrativa" className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 space-y-1">
+          <nav aria-label="Navegação administrativa" className="p-4 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-1">
             {filteredMenuItems.map((item) => (
               <Link
                 key={item.path}
@@ -286,21 +286,19 @@ function AdminLayout() {
                 </div>
               </Link>
             ))}
+            <div className="mt-3 border-t border-white/10 pt-3">
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={loggingOut}
+                aria-label="Sair da conta administrativa"
+                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8440c] transition-colors disabled:opacity-60"
+              >
+                {loggingOut ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className="w-5 h-5 text-[#e8440c]" />}
+                <span className="font-semibold">{loggingOut ? "Saindo..." : "Sair da conta"}</span>
+              </button>
+            </div>
           </nav>
-
-
-          <div className="shrink-0 border-t border-white/10 bg-[#0a101b]/95 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            <button
-              type="button"
-              onClick={handleLogout}
-              disabled={loggingOut}
-              aria-label="Sair da conta administrativa"
-              className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/5 text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e8440c] transition-colors disabled:opacity-60"
-            >
-              {loggingOut ? <Loader2 className="w-5 h-5 animate-spin" /> : <LogOut className="w-5 h-5 text-[#e8440c]" />}
-              <span className="font-semibold">{loggingOut ? "Saindo..." : "Sair da conta"}</span>
-            </button>
-          </div>
         </div>
       </aside>
 
